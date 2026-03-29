@@ -1,0 +1,92 @@
+services:
+  namenode:
+    platform: linux/amd64
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: actividad7-hadoop-namenode
+    environment:
+      - CLUSTER_NAME=bd-cluster
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - HDFS_CONF_dfs_replication=1
+    ports:
+      - "9870:9870"
+      - "8020:8020"
+    volumes:
+      - namenode:/hadoop/dfs/name
+      - ./:/workspace
+
+  datanode:
+    platform: linux/amd64
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: actividad7-hadoop-datanode
+    depends_on:
+      - namenode
+    environment:
+      - CLUSTER_NAME=bd-cluster
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - HDFS_CONF_dfs_replication=1
+    ports:
+      - "9864:9864"
+    volumes:
+      - datanode:/hadoop/dfs/data
+
+  resourcemanager:
+    platform: linux/amd64
+    image: bde2020/hadoop-resourcemanager:2.0.0-hadoop3.2.1-java8
+    container_name: actividad7-hadoop-resourcemanager
+    depends_on:
+      - namenode
+      - datanode
+    environment:
+      - CLUSTER_NAME=bd-cluster
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - YARN_CONF_yarn_resourcemanager_hostname=resourcemanager
+    ports:
+      - "8088:8088"
+
+  nodemanager:
+    platform: linux/amd64
+    image: bde2020/hadoop-nodemanager:2.0.0-hadoop3.2.1-java8
+    container_name: actividad7-hadoop-nodemanager
+    depends_on:
+      - resourcemanager
+    environment:
+      - CLUSTER_NAME=bd-cluster
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - YARN_CONF_yarn_resourcemanager_hostname=resourcemanager
+      - YARN_CONF_yarn_nodemanager_aux___services=mapreduce_shuffle
+      - YARN_CONF_yarn_nodemanager_aux___services_mapreduce_shuffle_class=org.apache.hadoop.mapred.ShuffleHandler
+
+  historyserver:
+    platform: linux/amd64
+    image: bde2020/hadoop-historyserver:2.0.0-hadoop3.2.1-java8
+    container_name: actividad7-hadoop-historyserver
+    depends_on:
+      - namenode
+      - datanode
+    environment:
+      - CLUSTER_NAME=bd-cluster
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+    ports:
+      - "8188:8188"
+    volumes:
+      - historyserver:/hadoop/yarn/timeline
+
+  client:
+    platform: linux/amd64
+    image: bde2020/hadoop-base:2.0.0-hadoop3.2.1-java8
+    container_name: actividad7-hadoop-client
+    depends_on:
+      - namenode
+      - datanode
+      - resourcemanager
+    environment:
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - YARN_CONF_yarn_resourcemanager_hostname=resourcemanager
+    volumes:
+      - ./:/workspace
+    command: ["sleep", "infinity"]
+
+volumes:
+  namenode:
+  datanode:
+  historyserver:
